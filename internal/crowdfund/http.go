@@ -120,11 +120,11 @@ func writeResult(w http.ResponseWriter, status int, value any, err error) {
 
 func writeServiceError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, ErrInvalidInput), errors.Is(err, ErrInsufficientPledge):
+	case errors.Is(err, ErrInvalidInput):
 		writeError(w, http.StatusBadRequest, errorCode(err))
 	case errors.Is(err, ErrProjectNotFound):
 		writeError(w, http.StatusNotFound, errorCode(err))
-	case errors.Is(err, ErrAlreadyExists), errors.Is(err, ErrDeadlinePassed), errors.Is(err, ErrDeadlineNotReached), errors.Is(err, ErrProjectSettled), errors.Is(err, ErrIdempotencyConflict):
+	case errors.Is(err, ErrAlreadyExists), errors.Is(err, ErrDeadlinePassed), errors.Is(err, ErrDeadlineNotReached), errors.Is(err, ErrProjectSettled), errors.Is(err, ErrInsufficientPledge), errors.Is(err, ErrIdempotencyConflict):
 		writeError(w, http.StatusConflict, errorCode(err))
 	default:
 		writeError(w, http.StatusInternalServerError, "internal_error")
