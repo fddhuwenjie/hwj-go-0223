@@ -166,10 +166,9 @@ func (s *Service) Settle(projectID, requestID string) (Settlement, error) {
 		}
 		total += item.AmountCents
 	}
-	settlement := Settlement{ProjectID: projectID, Status: StatusFailed, SettledAt: now}
+	settlement := Settlement{ProjectID: projectID, Status: StatusFailed, TotalCents: total, SettledAt: now}
 	if total >= state.project.TargetCents {
 		settlement.Status = StatusSucceeded
-		settlement.TotalCents = total
 		settlement.CollectionList = items
 	}
 	state.project.Status = settlement.Status
