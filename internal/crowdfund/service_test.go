@@ -142,3 +142,41 @@ func TestConcurrentPledgesAndSettlementReplay(t *testing.T) {
 		}
 	}
 }
+
+func TestWithdrawDeadlineBoundaryPreservesPledge(t *testing.T) {
+	service, clock, deadline := newProject(t, 1000)
+	if _, err := service.AdjustPledge("project-1", "alice", "req-1", 500); err != nil {
+		t.Fatal(err)
+	}
+	clock.Set(deadline)
+	// At the deadline instant all pledge changes must be rejected.
+	if _, err := service.Withdraw("project-1", "alice", "withdraw-1"); !errors.Is(err, ErrDeadlinePassed) {
+		t.Fatalf("want deadline_passed at boundary, got %v", err)
+	}
+	// The failed request must not have modified state: pledge and total stay intact.
+	project, _ := service.GetProject("project-1")
+	if len(project.Pledges) != 1 || project.Pledges[0].AmountCents != 500 || project.TotalCents != 500 {
+		t.Fatalf("state changed after failed withdraw: %+v", project)
+	}
+}
+
+func TestWithdrawBeforeDeadlineAndIdempotentReplay(t *testing.T) {
+	service, clock, deadline := newProject(t, 1000)
+	if _, err := service.AdjustPledge("project-1", "alice", "req-1", 500); err != nil {
+		t.Fatal(err)
+	}
+	clock.Set(deadline.Add(-time.Millisecond))
+	first, err := service.Withdraw("project-1", "alice", "withdraw-1")
+	if err != nil || first.AmountCents != 0 {
+		t.Fatalf("withdraw=%+v err=%v", first, err)
+	}
+	project, _ := service.GetProject("project-1")
+	if len(project.Pledges) != 0 || project.TotalCents != 0 {
+		t.Fatalf("project=%+v", project)
+	}
+	// Idempotent replay of the same withdraw request returns the same result.
+	replayed, err := service.Withdraw("project-1", "alice", "withdraw-1")
+	if err != nil || replayed != first {
+		t.Fatalf("replay=%+v err=%v", replayed, err)
+	}
+}
