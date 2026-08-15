@@ -131,11 +131,11 @@ func (s *Service) Withdraw(projectID, userID, requestID string) (Pledge, error) 
 		return Pledge{}, ErrInsufficientPledge
 	}
 	now := s.clock.Now().UTC()
-	result := Pledge{UserID: userID, AmountCents: 0, UpdatedAt: now}
-	delete(state.pledges, userID)
 	if !now.Before(state.project.Deadline) {
 		return Pledge{}, ErrDeadlinePassed
 	}
+	result := Pledge{UserID: userID, AmountCents: 0, UpdatedAt: now}
+	delete(state.pledges, userID)
 	state.replays[key] = operationRecord{fingerprint: stringInt64(current.AmountCents), pledge: result}
 	return result, nil
 }
